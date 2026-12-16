@@ -1,0 +1,53 @@
+
+name: YanHH3D TV Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    name: Build YanHH3D TV IPA
+    runs-on: macos-15-intel
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Select stable Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Build YanHH3D TV
+        run: |
+          xcodebuild \
+            -project Orbrisa.xcodeproj \
+            -scheme YanHH3DTV \
+            -configuration Release \
+            -sdk appletvos \
+            -destination 'generic/platform=tvOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            -quiet build
+
+          test -d build/Build/Products/Release-appletvos/YanHH3DTV.app
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-appletvos/YanHH3DTV.app Payload/
+          zip -qry YanHH3DTV-unsigned.ipa Payload
+          shasum -a 256 YanHH3DTV-unsigned.ipa > YanHH3DTV-unsigned.ipa.sha256
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: YanHH3DTV-unsigned
+          path: |
+            YanHH3DTV-unsigned.ipa
+            YanHH3DTV-unsigned.ipa.sha256
